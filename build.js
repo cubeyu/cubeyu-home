@@ -88,8 +88,10 @@ const hero = `<header class="hero roll-band col">`
   // 挂上双语显隐类的后果（Task 7-8 审查抓到）：中文模式整个身份行消失、英文模式只剩身份行，
   // 而 hero.css 的 flex / gap / baseline 永远只作用在一个可见子元素上。
   // data/site.js 保留 sub: { zh, en } 的形状只是因为两个值分别来自中英两块内容，不表示它们互为翻译。
+  // en 按 " / " 拆成 en-seg 小段发射（段内 nowrap，见 hero.css）：OPEN-SOURCE 的连字符是
+  // CSS 合法断点，整串发射时窄屏断成 "OPEN-" / "SOURCE"；拆段后断点只留在段间分隔符上。
   + `<div class="hero-sub"><span class="zh">${esc(site.hero.sub.zh)}</span>`
-  + `<span class="en">${esc(site.hero.sub.en)}</span></div>`
+  + `<span class="en">${site.hero.sub.en.split(' / ').map((s) => `<span class="en-seg">${esc(s)}</span>`).join(' / ')}</span></div>`
   + `<div class="hero-scroll">${i18n(site.hero.scroll.zh, site.hero.scroll.en)}</div>`
   + `</header>`;
 
@@ -191,7 +193,7 @@ var l='zh';try{l=localStorage.getItem('cubeyu-lang')||'zh'}catch(e){} if(l==='en
 
 // 区块内容按 id 取。这里原来是 `[s.id] ?? ''`，它兜的「新增了一个 section 但还没实现内容」
 // 和它掩盖的事故是同一种写法：copy.js 里把 id 打成 `works ` 或 `wroks`，`?? ''` 就安静地
-// 产出一个只有 eyebrow 和标题的空 <section>，构建绿灯、产物少一整块内容，没人会发现。
+// 产出一个只有 eyebrow 的空 <section>，构建绿灯、产物少一整块内容，没人会发现。
 // 空区块不是合法产物（三个 section 的计划只有一份），所以改成大声失败：拼错在构建期就 throw。
 class MissingSectionRendererError extends Error {
   constructor(id) {
@@ -251,7 +253,6 @@ const tokens = {
       + `</nav>`;
     return tabs + sections.map((s) => `<section id="${s.id}" class="col">`
       + `<p class="eyebrow">${esc(s.eyebrow)}</p>`
-      + `<h2>${i18n(s.title.zh, s.title.en)}</h2>`
       + sectionRenderers[s.id]
       + `</section>`).join('');
   })(),

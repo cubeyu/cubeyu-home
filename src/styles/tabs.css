@@ -92,7 +92,7 @@ html.has-tabs section { padding-block-start: 0; }
 /* 折叠成 tab 之后，区块自己的 eyebrow（作品 / WORKS）就和上方 48px 的 tab 名重复了——
    同一个词在 200px 内出现两次不是编辑感，是疏漏。藏在这里而不是从产物里删：
    无 JS 时没有 tab 条，eyebrow 是该区块唯一的标题，必须留着。
-   h2（"能上手玩的东西"）不藏 —— 它是另一句话，不是同一个词的第二次说法。 */
+   （2026-11-08 裁定后区块不再有 h2 小标题，面板从 eyebrow 之后直接进内容。） */
 html.has-tabs .col > .eyebrow { display: none; }
 
 /* 面板入场：只在 JS 已经把页面折叠成 tab 之后才有意义。

@@ -177,6 +177,26 @@ test('hero illustration is anchored to the headline in em, not to the column edg
     'reduced-motion 下 .hero-illo 必须 transform: none，把入场起点那 12% 收回来');
 });
 
+// 窄屏档曾经只缩高度（2.2em→1.55em）不挪 left：盒宽 = 高度 × 428/781 跟着收窄，
+// 人物墨点（躯干约在盒宽 44%、腿在 56%）整体被向左拉。390px / 64px 字实测：躯干左缘
+// 从桌面的 4.86em（"s" 右侧）掉到 4.70em，正好压在 "tools." 的 "s" 上，词尾被身体盖住。
+// 缩高度本是为了把鞋尖收进视口，但锚点必须同时向右补偿，才保住躯干与字尾的相对位置。
+// 钉两件事：窄屏档必须重设 left，且方向必须大于桌面锚点；删掉补偿或反向都红。
+test('narrow screens re-anchor the mascot rightward when its box shrinks', () => {
+  const css = readFileSync('src/styles/hero.css', 'utf8');
+  const base = /\.hero-illo\s*\{([^}]*)\}/s.exec(css)?.[1] ?? '';
+  const baseLeft = Number(/left:\s*([\d.]+)em/.exec(base)?.[1]);
+  const narrow = /@media \(max-width:\s*480px\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+  const illo = /\.hero-illo\s*\{([^}]*)\}/s.exec(narrow)?.[1] ?? '';
+  const left = Number(/left:\s*([\d.]+)em/.exec(illo)?.[1]);
+  const height = Number(/height:\s*([\d.]+)em/.exec(illo)?.[1]);
+  assert.ok(Number.isFinite(left), '≤480px 档必须重设 left：只缩高度会把躯干拉回字尾上（390px 实测压住 "ls."）');
+  assert.ok(left > baseLeft, `补偿必须向右（>${baseLeft}em）：盒宽收窄把墨点整体左移，left 不增只会压得更深`);
+  // 鞋尖不能被 overflow-x: clip 切掉：最窄 320px / 52px 字档内容宽 280px = 5.385em，
+  // 盒右缘 left + 盒宽（高度 × 428/781）不得超过它。
+  assert.ok(left + height * (428 / 781) <= 280 / 52, '盒右缘超出 320px 档的内容宽，鞋尖会被裁掉');
+});
+
 // 开屏"升起"的起点必须存在。第一版只抄了参照站关键帧里的 translateY(0)，
 // 没抄它基础规则里的 translateY(12%) —— 起点终点都是 0，于是只剩擦开、没有升起，
 // 而页面看起来完全正常：clip-path 在动、opacity 在动，没有任何东西报错。

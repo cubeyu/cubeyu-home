@@ -67,20 +67,31 @@ test('skills list is the 13 finalized from spec section 8', () => {
 // hasBoth 原先只跑在卡的 label/cat/title/quote/demoHint 与 skills 上；hero、区块标题、
 // 页脚版权、站点区注记全是成对的，却不在这张网的覆盖里 —— 任一处掉成单语（EN-only / ZH-only）
 // 测试不会响。这条把剩下的双语字段一次补齐。
-test('hero, section titles, footer and site notes carry both languages', () => {
+test('hero, footer and site notes carry both languages', () => {
   site.hero.lines.forEach((line, i) => {
     assert.ok(hasBoth(line), `site.hero.lines[${i}] must have non-empty zh and en`);
   });
   // sub 原先是扁平的 subZh / subEn，形状和其余双语字段不一致，走不进通用 i18n 节点发射器。
   assert.ok(hasBoth(site.hero.sub), 'site.hero.sub must be { zh, en } with both sides non-empty');
   assert.ok(hasBoth(site.hero.scroll), 'site.hero.scroll must have non-empty zh and en');
+  // 2026-11-08 用户裁定：区块标题下的三句一句话小标题（中英两侧）整体移除。
+  // tab 名从 eyebrow 派生（build.js），无 JS 态 eyebrow 就是区块唯一标题，内容仍可达。
+  // 这条钉的是「别好心把 title 加回 copy.js」—— 想恢复得先推翻这个裁定。
   sections.forEach((s) => {
-    assert.ok(hasBoth(s.title), `sections.${s.id}.title must have non-empty zh and en`);
+    assert.ok(!('title' in s), `sections.${s.id} 不得再有 title 字段（区块小标题已整体移除）`);
   });
   assert.ok(hasBoth(ui.copyright), 'ui.copyright must have non-empty zh and en');
   links.forEach((l) => {
     assert.ok(hasBoth(l.note), `links["${l.name}"].note must have non-empty zh and en`);
   });
+});
+
+// 产物侧对偶：模板里那行 <h2> 也得待删除。数据删干净但 build.js 留着发射器，
+// esc(undefined) 会把 "undefined" 烘进页面 —— 这条和 NO_UNDEFINED_VALUES 一起兜住。
+test('sections ship without the removed one-line headings', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync('dist/index.html', 'utf8');
+  assert.doesNotMatch(html, /<h2\b/, '产物里不得再有 h2：区块小标题已整体移除（中英都删）');
 });
 
 test('hero brand head matches the document title', () => {
@@ -103,6 +114,22 @@ test('hero mask lines are identical in both languages, as build.js assumes', () 
       `site.hero.lines[${i}]：遮罩行按「中英同值」设计，build.js 只渲染 l.zh，`
       + `改这一行的 en 会让英文态静默显示中文；需要双语差异时得改渲染结构，不能只改数据`);
   });
+});
+
+// 身份行唯一的词内断点是 OPEN-SOURCE 的连字符：CSS 断行把连字符当合法断点，于是窄屏
+// （390px 带经典滚动条实测内容宽 334.7px）断成 "OPEN-" / "SOURCE"，马克笔黄底被劈成两截。
+// 修法是把每个 " / " 段发成独立的 nowrap 小 span，断点只留在段与段之间的分隔符上 ——
+// 任何宽度下要么整行放下，要么在分隔处整段换行，绝不半个词。这条钉产物形状：
+// build.js 退回整串发射、或 hero.css 丢掉 nowrap 规则，各红一处。
+test('the identity line breaks only at its separators, never mid-word', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync('dist/index.html', 'utf8');
+  const sub = /<div class="hero-sub">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
+  const segs = [...sub.matchAll(/<span class="en-seg">([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(segs, site.hero.sub.en.split(' / '), '身份行必须按 " / " 拆段发射，段内不得再断');
+  assert.match(sub, /<\/span> \/ <span class="en-seg">/, '段间要保留可断行的 " / " 分隔符');
+  const css = readFileSync('dist/assets/app.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(css, /\.en-seg\s*\{[^}]*white-space:\s*nowrap/, '段内必须 nowrap，否则连字符仍是断点');
 });
 
 // Task 10 Step 5：无 JS 完整性。双语两套节点在构建时烘进产物，运行时只翻 <html lang>，

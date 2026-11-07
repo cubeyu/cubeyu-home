@@ -35,7 +35,6 @@ html, body { max-width: 100%; overflow-x: clip; }
    这一档不是审美微调而是几何前提：hero 吉祥物按 em 锚在标题上（见 hero.css），
    字是 58px 而人是 496px 高时，两者不可能读成「一个人扶着字」。 */
 h1 { font-size: clamp(64px, 12vw, 140px); font-weight: 700; line-height: .94; letter-spacing: -.045em; margin: 0; }
-h2 { font-size: 16px; font-weight: 400; margin: 0; }
 h3 { font-size: clamp(30px, 4.4vw, 40px); font-weight: 800; margin: 0; letter-spacing: -.03em; }
 
 /* eyebrow：等宽小标，形如 作品 / WORKS */

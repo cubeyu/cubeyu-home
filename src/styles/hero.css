@@ -59,6 +59,10 @@
   color: var(--mark-fg);
   padding: 2px 6px;
 }
+/* 身份行按 " / " 拆段发射（build.js），段内 nowrap：OPEN-SOURCE 的连字符是 CSS 合法断点，
+   整串发射时窄屏会断成 "OPEN-" / "SOURCE"，把马克笔黄底劈成两截。段内禁断后，断点只留在
+   段间的 " / " 上 —— 放得下就整行，放不下就整段换行，绝不半个词。 */
+.hero-sub .en-seg { white-space: nowrap; }
 /* 参照站的下滑提示是绝对定位在 hero 底边（bottom: 5vh），不是跟在副行后面的正常流：
    .hero 现在是 86vh 的居中容器，留在正常流里它会紧贴副行、把首屏下半截空出来。
    left: 0 落在 .col 的内边距上（参照站同一条也是 left: 0），比正文缩进 20px —— 与它
@@ -177,13 +181,16 @@
 [data-theme="dark"] .hero-person { background-image: url("/assets/images/hero-person-dark.webp"); }
 [data-theme="dark"] .hero-dog { background-image: url("/assets/images/hero-dog-dark.webp"); }
 
-/* 窄屏只降【高度】，不降 left：手尖的位置 = left + 画布内 2.1% 盒宽，
-   与盒高无关（差不到 1px），所以缩高度不会让「扶着字」变成「悬在字旁边」——
-   它只把腿和盒子的右边缘收进视口，免得被 base.css 的 overflow-x: clip 切掉鞋尖。
-   bottom 必须跟着高度重算，同一条式子 (1−p)×H − 0.641em，p = .44：
+/* 窄屏降【高度】把鞋尖收进视口（免得被 base.css 的 overflow-x: clip 切掉），但盒宽 =
+   高度 × 428/781 跟着收窄，人物墨点整体向左拉：躯干左缘约在盒宽 44%，桌面落在
+   4.33 + .44×(2.2×.548) = 4.86em（"s" 右侧），只缩高度不挪 left 时掉到 4.70em，
+   390px 实测正好压住 "tools." 的 "s"。所以 left 必须同时向右补偿，保住躯干与字尾的
+   相对位置：4.86 − .44×(1.55×.548) ≈ 4.5em。上界由最窄档定：320px / 52px 字内容宽
+   280px = 5.385em，盒右缘 4.5 + 1.55×.548 = 5.35em 刚好收得进。
+   bottom 跟着高度重算，同一条式子 (1−p)×H − 0.641em，p = .44：
    桌面 2.2em → -.59em；此处 1.55em → -.23em。 */
 @media (max-width: 480px) {
-  .hero-illo { height: 1.55em; bottom: -.23em; }
+  .hero-illo { left: 4.5em; height: 1.55em; bottom: -.23em; }
   /* 狗的尺寸在窄屏另外收一档：吉祥物盒底只超出 h1 盒底 14.7px（桌面 .59em=82.6px），
      照桌面的 46% 盒宽画下来，狗头会顶到基线以上、压住句点。
      36% 盒宽 → 高 22.6px（与换图集前的 22.7px 同一只狗，只是宽高比变了所以要重算宽度），
