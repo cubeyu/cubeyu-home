@@ -205,6 +205,13 @@ class MissingSectionRendererError extends Error {
 
 const sectionRenderers = { works: cardHtml, skills: skillsHtml, sites: sitesHtml };
 
+// A7s 统计（真人访客 + AI 引流）。两段脚本与 site key 只在这里定义一次，两个模板共用，
+// 不会漂成两份。tracker 走第一方同域反代：src=/js/a7s.js 与 data-api=/api/event 都是同源
+// 路径，由 vercel.json 的 rewrite 转发到 A7s 端点（脚本本体不入库，避免两份来源漂移）。
+// 服务端 AI 爬虫上报需要 A7S_SECRET_KEY，纯静态站不落地。
+const a7sSnippet = `<script>window.a7s=window.a7s||function(){(window.a7s.q=window.a7s.q||[]).push(arguments)};</script>`
+  + `<script defer data-site="s_a5omnu6r" data-api="/api/event" data-scroll-depth data-outbound-links data-file-downloads data-form-submissions data-hash-routing src="/js/a7s.js"></script>`;
+
 // 两个模板共用同一份 token 表：值只在这里定义一次，404 不会和首页漂开。
 // 表里多出的 token 对 404 无害（renderTemplate 只报「模板要了但表里没有」的反向缺失）。
 //
@@ -258,6 +265,7 @@ const tokens = {
   })(),
   FOOTER: footerHtml,
   ANTI_FLASH: antiFlash,
+  A7S: a7sSnippet,
   MODULE_PRELOAD: modulePreload,
 };
 
@@ -353,9 +361,12 @@ if (existsSync(srcImages)) {
 // 代价是它们拿不到 immutable，只能靠 ETag 再验证；换来的是浏览器和爬虫一定命中。
 const srcStatic = join(root, 'src/static');
 if (existsSync(srcStatic)) {
-  for (const name of readdirSync(srcStatic)) {
-    if (name.startsWith('.')) continue;
-    cpSync(join(srcStatic, name), join(out, name));
+  for (const e of readdirSync(srcStatic, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    const src = join(srcStatic, e.name);
+    const dest = join(out, e.name);
+    if (e.isDirectory()) cpSync(src, dest, { recursive: true });
+    else cpSync(src, dest);
   }
 }
 

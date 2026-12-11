@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://techisle.top/sitemap.xml

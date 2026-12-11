@@ -21,7 +21,10 @@ const LANG_BUTTON = '[data-lang-toggle]';
 // 拿产物而不是拿 build.js 的源码，是因为要执行的正是浏览器执行的字节 —— 含 DARK_QUERY 的插值结果。
 export function inlineGuardBody() {
   const html = readFileSync('dist/index.html', 'utf8');
-  const bodies = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  // A7s 的 queue 垫片是无属性内联脚本，但它不是首帧偏好守卫；守卫必须仍是唯一一段。
+  // 按守卫特征（读写 localStorage）过滤，而不是按「无属性 script 只有一段」数总数。
+  const bodies = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+    .filter((b) => b.includes('localStorage.getItem'));
   assert.equal(bodies.length, 1, 'dist/index.html 必须恰好一段内联守卫，多写就等于「一份偏好各写一遍」又回来了');
   return bodies[0];
 }

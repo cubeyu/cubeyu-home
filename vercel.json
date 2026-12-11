@@ -13,5 +13,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/js/a7s.js",
+      "destination": "https://a7s.ai/js/a7s.js"
+    },
+    {
+      "source": "/api/event",
+      "destination": "https://a7s.ai/api/event"
+    }
   ]
 }

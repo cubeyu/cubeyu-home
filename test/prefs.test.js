@@ -233,6 +233,9 @@ function withStorage(stub, fn) {
   try {
     fn();
   } finally {
-    Object.defineProperty(globalThis, 'localStorage', original);
+    // Node 未启用 localstorage-file 时 globalThis 上根本没有 localStorage 属性，
+    // original 描述符为 undefined：此时删掉桩属性，而不是用 undefined 描述符回写（会抛）。
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
   }
 }

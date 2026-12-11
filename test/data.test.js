@@ -359,8 +359,14 @@ test('the language control is a real button whose baked text is what JS will pai
     // 这里只留首帧守卫那两条（它们才是「语言开关的真按钮」这件事的另一半）。
     assert.match(html, /if\(l==='en'\)document\.documentElement\.lang='en'/,
       `${page}: 语言偏好必须在 <head> 的内联脚本里落定，否则英文用户 reload 先看到一帧中文`);
-    assert.equal([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].length, 1,
+    // 产物里无属性内联脚本分两类：首帧偏好守卫（读写 localStorage）与 A7s queue 垫片。
+    // 守卫仍只许一段；垫片那段不属于偏好逻辑，不计入守卫计数。
+    const inlineBlocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const guards = inlineBlocks.filter((b) => b.includes('localStorage.getItem'));
+    assert.equal(guards.length, 1,
       `${page}: 内联守卫只许一段`);
+    assert.ok(inlineBlocks.length >= guards.length,
+      `${page}: 内联脚本计数异常`);
   }
 });
 

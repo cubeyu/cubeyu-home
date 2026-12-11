@@ -1,6 +1,8 @@
 dist/
 node_modules/
 .vercel
+# 原型快照：由当前生产构建 dist/ 生成的本地预览，可随时重建，不入库（与 dist 同纪律）。
+docs/prototype/
 # Qoder Sites 的描述符：内容是绑定机器与账号的恢复记录，还内嵌一份 index.html 的 base64。
 # 与上面 .vercel 同一类——托管工具的本地状态，不是源码。
 *.qoder.site
